@@ -1,6 +1,6 @@
 [package]
 name = "symplectic-opt"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 description = "Symplectic matrices, separable Hamiltonian integrators, conservation tracking and natural gradient"
 license = "MIT"

@@ -10,9 +10,9 @@ pub trait HamiltonianSystem {
     fn energy(&self, q: &[f64], p: &[f64]) -> f64 {
         self.kinetic(p) + self.potential(q)
     }
-    /// ∂H/∂p = ∂T/∂p (force on momentum).
+    /// ∂H/∂p = ∂T/∂p (the velocity, dq/dt).
     fn dp(&self, p: &[f64]) -> Vec<f64>;
-    /// -∂H/∂q = -∂V/∂q (force on position).
+    /// ∂H/∂q = ∂V/∂q (the gradient of the potential). The force is its negative.
     fn dq(&self, q: &[f64]) -> Vec<f64>;
 }
 
@@ -21,8 +21,7 @@ pub trait HamiltonianSystem {
 pub struct SeparableHamiltonian {
     /// Masses for each degree of freedom.
     pub masses: Vec<f64>,
-    /// Potential energy function: takes position, returns energy and gradient.
-    /// Stored as coefficients of a quadratic: V(q) = Σ coeff[i] * q[i]²
+    /// Potential energy, stored as coefficients of a quadratic: V(q) = Σ `coeff[i] * q[i]²`
     pub potential_coeffs: Vec<f64>,
 }
 
@@ -42,8 +41,18 @@ impl SeparableHamiltonian {
         }
     }
 
+    fn check_state(&self, q: &[f64], p: &[f64]) {
+        let n = self.masses.len();
+        assert_eq!(self.potential_coeffs.len(), n, "one coefficient per mass");
+        assert_eq!(q.len(), n, "one position per mass");
+        assert_eq!(p.len(), n, "one momentum per mass");
+    }
+
     /// Symplectic Euler integration (first-order).
     /// Preserves symplectic structure but not exact energy.
+    /// It is not time-reversible.
+    ///
+    /// Panics if `q`, `p`, the masses and the coefficients differ in length.
     pub fn symplectic_euler(
         &self,
         q: &[f64],
@@ -51,6 +60,7 @@ impl SeparableHamiltonian {
         dt: f64,
         steps: usize,
     ) -> (Vec<f64>, Vec<f64>) {
+        self.check_state(q, p);
         let mut q = q.to_vec();
         let mut p = p.to_vec();
         for _ in 0..steps {
@@ -69,7 +79,9 @@ impl SeparableHamiltonian {
     }
 
     /// Störmer-Verlet (leapfrog) integration (second-order symplectic).
-    /// Better energy conservation than symplectic Euler.
+    /// Better energy conservation than symplectic Euler, and time-reversible.
+    ///
+    /// Panics if `q`, `p`, the masses and the coefficients differ in length.
     pub fn stormer_verlet(
         &self,
         q: &[f64],
@@ -77,6 +89,7 @@ impl SeparableHamiltonian {
         dt: f64,
         steps: usize,
     ) -> (Vec<f64>, Vec<f64>) {
+        self.check_state(q, p);
         let mut q = q.to_vec();
         let mut p = p.to_vec();
         for _ in 0..steps {
@@ -100,8 +113,11 @@ impl SeparableHamiltonian {
     }
 }
 
+/// Each method panics if its argument does not match the masses
+/// (`kinetic`, `dp`) or the coefficients (`potential`, `dq`) in length.
 impl HamiltonianSystem for SeparableHamiltonian {
     fn kinetic(&self, p: &[f64]) -> f64 {
+        assert_eq!(p.len(), self.masses.len(), "one momentum per mass");
         p.iter()
             .zip(&self.masses)
             .map(|(pi, m)| pi * pi / (2.0 * m))
@@ -109,6 +125,11 @@ impl HamiltonianSystem for SeparableHamiltonian {
     }
 
     fn potential(&self, q: &[f64]) -> f64 {
+        assert_eq!(
+            q.len(),
+            self.potential_coeffs.len(),
+            "one position per coefficient"
+        );
         q.iter()
             .zip(&self.potential_coeffs)
             .map(|(qi, c)| c * qi * qi)
@@ -116,10 +137,16 @@ impl HamiltonianSystem for SeparableHamiltonian {
     }
 
     fn dp(&self, p: &[f64]) -> Vec<f64> {
+        assert_eq!(p.len(), self.masses.len(), "one momentum per mass");
         p.iter().zip(&self.masses).map(|(pi, m)| pi / m).collect()
     }
 
     fn dq(&self, q: &[f64]) -> Vec<f64> {
+        assert_eq!(
+            q.len(),
+            self.potential_coeffs.len(),
+            "one position per coefficient"
+        );
         q.iter()
             .zip(&self.potential_coeffs)
             .map(|(qi, c)| 2.0 * c * qi)

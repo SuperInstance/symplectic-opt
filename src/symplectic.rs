@@ -55,13 +55,41 @@ impl SymplecticMatrix {
     }
 
     /// Check symplecticity: M^T J M = J (within tolerance).
+    ///
+    /// Each entry of the residual may be off by 1e-6. Large matrices lose more
+    /// than that to rounding, so the limit grows with the size of the terms
+    /// summed for that entry, up to 1e-3. A matrix with entries so large that
+    /// rounding alone exceeds 1e-3 is reported as not symplectic.
+    /// NaN and infinite entries are never symplectic.
     pub fn is_symplectic(&self) -> bool {
-        let j = Self::j_matrix(self.n);
-        let mtjm = self.transpose().mul(&j).mul(self);
-        let expected = Self::j_matrix(self.n);
-        for i in 0..2 * self.n {
-            for k in 0..2 * self.n {
-                if (mtjm.data[i][k] - expected.data[i][k]).abs() > 1e-6 {
+        let n = self.n;
+        let dim = 2 * n;
+        let m = &self.data;
+        if m.iter().flatten().any(|v| !v.is_finite()) {
+            return false;
+        }
+        let rounding = 4.0 * dim as f64 * f64::EPSILON;
+        for i in 0..dim {
+            for k in 0..dim {
+                let mut sum = 0.0;
+                let mut size = 0.0;
+                for a in 0..n {
+                    let plus = m[a][i] * m[n + a][k];
+                    let minus = m[n + a][i] * m[a][k];
+                    sum += plus - minus;
+                    size += plus.abs() + minus.abs();
+                }
+                let want = if k == i + n {
+                    1.0
+                } else if i == k + n {
+                    -1.0
+                } else {
+                    0.0
+                };
+                let tolerance = (rounding * size).clamp(1e-6, 1e-3);
+                let error = (sum - want).abs();
+                // An overflowed sum gives a NaN error, which must not pass.
+                if error.is_nan() || error > tolerance {
                     return false;
                 }
             }
@@ -81,7 +109,10 @@ impl SymplecticMatrix {
     }
 
     /// Matrix multiplication.
+    ///
+    /// Panics if the two matrices have different sizes.
     pub fn mul(&self, other: &Self) -> Self {
+        assert_eq!(self.n, other.n, "matrix sizes differ");
         let dim = 2 * self.n;
         let mut result = vec![vec![0.0; dim]; dim];
         for i in 0..dim {
@@ -98,25 +129,37 @@ impl SymplecticMatrix {
     }
 
     /// Matrix-vector multiplication.
+    ///
+    /// Panics if the vector does not have length 2n.
     pub fn mul_vec(&self, v: &[f64]) -> Vec<f64> {
         let dim = 2 * self.n;
+        assert_eq!(v.len(), dim, "vector length must be 2n");
         (0..dim)
             .map(|i| (0..dim).map(|j| self.data[i][j] * v[j]).sum())
             .collect()
     }
 
     /// Inverse of a symplectic matrix: M^{-1} = -J M^T J.
+    ///
+    /// In n×n blocks, M = [A, B; C, D] has inverse [D^T, -B^T; -C^T, A^T].
+    /// Entries are only moved and negated, so nothing is rounded.
+    /// The result means nothing if the matrix is not symplectic.
+    ///
+    /// Version 0.1.0 returned the negative of the inverse.
     pub fn inverse(&self) -> Self {
-        let j = Self::j_matrix(self.n);
-        let mt = self.transpose();
-        let neg_j_mt_j = j.transpose().mul(&mt).mul(&j);
-        let dim = 2 * self.n;
-        Self {
-            data: (0..dim)
-                .map(|i| (0..dim).map(|k| -neg_j_mt_j.data[i][k]).collect())
-                .collect(),
-            n: self.n,
+        let n = self.n;
+        let dim = 2 * n;
+        let m = &self.data;
+        let mut inv = vec![vec![0.0; dim]; dim];
+        for i in 0..n {
+            for j in 0..n {
+                inv[i][j] = m[n + j][n + i];
+                inv[i][n + j] = -m[j][n + i];
+                inv[n + i][j] = -m[n + j][i];
+                inv[n + i][n + j] = m[j][i];
+            }
         }
+        Self { data: inv, n }
     }
 
     /// Dimension of the matrix (2n).

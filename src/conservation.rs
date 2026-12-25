@@ -52,12 +52,13 @@ impl EnergyTracker {
         self.history.push(energy);
     }
 
-    /// Maximum energy drift from initial.
+    /// Maximum energy drift from initial. NaN if any recorded energy is NaN.
     pub fn max_drift(&self) -> f64 {
         self.history
             .iter()
             .map(|e| (e - self.initial_energy).abs())
-            .fold(0.0f64, f64::max)
+            // `f64::max` would skip a NaN and hide a blown-up run.
+            .fold(0.0, |max, d| if d.is_nan() || d > max { d } else { max })
     }
 
     /// Average energy drift.
@@ -80,7 +81,10 @@ impl EnergyTracker {
     }
 }
 
-/// Momentum conservation: total momentum should be constant.
+/// Momentum conservation: each component of the momentum should be constant.
+///
+/// Components are compared one by one. To track a total over several bodies,
+/// add them up first and pass the total.
 pub struct MomentumConservation {
     pub initial_momentum: Vec<f64>,
 }
@@ -92,7 +96,7 @@ impl MomentumConservation {
         }
     }
 
-    /// Check if momentum is conserved.
+    /// Check if momentum is conserved. False if the length changed.
     pub fn is_conserved(&self, p: &[f64], tolerance: f64) -> bool {
         if p.len() != self.initial_momentum.len() {
             return false;

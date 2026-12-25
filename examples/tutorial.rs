@@ -233,7 +233,8 @@ fn lesson_7_momentum_conservation() {
     println!("═══════════════════════════════════════════");
     println!();
 
-    // For a multi-body system with zero total momentum, it should stay zero.
+    // These bodies are each tied to the origin by a spring, so total momentum is
+    // not conserved in general. It stays zero here because the start is symmetric.
     let h = SeparableHamiltonian::new(vec![1.0, 1.0], vec![0.5, 0.5]);
     let q0 = [1.0, -1.0];
     let p0 = [1.0, -1.0]; // total momentum = 0
@@ -255,8 +256,8 @@ fn lesson_7_momentum_conservation() {
     );
     println!();
 
-    // Demonstrate the ConservationLaw trait via energy.
-    println!("ConservationLaw trait check:");
+    // The same kind of check for energy.
+    println!("Energy check:");
     let e0 = h.energy(&q0, &p0);
     let e1 = h.energy(&q, &p);
     println!("  Energy drift: {:.2e}", (e1 - e0).abs());

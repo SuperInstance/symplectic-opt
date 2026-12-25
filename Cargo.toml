@@ -1,8 +1,8 @@
 [package]
 name = "symplectic-opt"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
-description = "Symplectic optimization, conservation-law-encoded training, and Hamiltonian neural networks"
+description = "Symplectic matrices, separable Hamiltonian integrators, conservation tracking and natural gradient"
 license = "MIT"
 keywords = ["symplectic", "hamiltonian", "optimization", "conservation", "geometry"]
 categories = ["mathematics", "science"]

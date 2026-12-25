@@ -5,8 +5,7 @@
 //! Run with: `cargo run --example tutorial`
 
 use symplectic_opt::{
-    EnergyTracker, HamiltonianSystem, NaturalGradient, SeparableHamiltonian,
-    SymplecticMatrix,
+    EnergyTracker, HamiltonianSystem, NaturalGradient, SeparableHamiltonian, SymplecticMatrix,
 };
 
 fn main() {
@@ -38,7 +37,10 @@ fn lesson_1_symplectic_identity_and_j() {
     let j = SymplecticMatrix::j_matrix(2);
     println!("J matrix (n=2):");
     for row in &j.data {
-        println!("  [{:.0}, {:.0}, {:.0}, {:.0}]", row[0], row[1], row[2], row[3]);
+        println!(
+            "  [{:.0}, {:.0}, {:.0}, {:.0}]",
+            row[0], row[1], row[2], row[3]
+        );
     }
     println!("J is symplectic? {}", j.is_symplectic());
     println!();
@@ -55,7 +57,10 @@ fn lesson_2_symplectic_matrices() {
     let shear = SymplecticMatrix::new(vec![vec![1.0, 0.5], vec![0.0, 1.0]]);
     match &shear {
         Ok(m) => {
-            println!("2×2 shear [[1, 0.5], [0, 1]] is symplectic: {}", m.is_symplectic());
+            println!(
+                "2×2 shear [[1, 0.5], [0, 1]] is symplectic: {}",
+                m.is_symplectic()
+            );
             let v = m.mul_vec(&[1.0, 1.0]);
             println!("  M × [1, 1] = [{:.1}, {:.1}]", v[0], v[1]);
         }
@@ -65,7 +70,10 @@ fn lesson_2_symplectic_matrices() {
 
     // A non-symplectic matrix is rejected.
     let bad = SymplecticMatrix::new(vec![vec![2.0, 0.0], vec![0.0, 2.0]]);
-    println!("[[2,0],[0,2]] is symplectic? {:?}", bad.map(|_| "yes").unwrap_err());
+    println!(
+        "[[2,0],[0,2]] is symplectic? {:?}",
+        bad.map(|_| "yes").unwrap_err()
+    );
     println!();
 
     // Matrix inverse: M⁻¹ = −J M^T J.
@@ -101,7 +109,12 @@ fn lesson_3_hamiltonian_energy() {
     let q2 = [0.0];
     let p2 = [1.0];
     println!("State: q = [0.0], p = [1.0]");
-    println!("  T = {:.2}, V = {:.2}, H = {:.2}", h.kinetic(&p2), h.potential(&q2), h.energy(&q2, &p2));
+    println!(
+        "  T = {:.2}, V = {:.2}, H = {:.2}",
+        h.kinetic(&p2),
+        h.potential(&q2),
+        h.energy(&q2, &p2)
+    );
     println!();
 
     // Gradients.
@@ -137,7 +150,11 @@ fn lesson_4_symplectic_euler() {
     // Larger time step shows more drift but orbit stays bounded.
     let (q2, p2) = h.symplectic_euler(&q0, &p0, 0.1, 16);
     let e2 = h.energy(&q2, &p2);
-    println!("Larger dt=0.1: H = {:.4} (drift = {:.4})", e2, (e2 - e0).abs());
+    println!(
+        "Larger dt=0.1: H = {:.4} (drift = {:.4})",
+        e2,
+        (e2 - e0).abs()
+    );
     println!();
 }
 
@@ -194,7 +211,12 @@ fn lesson_6_energy_conservation_tracking() {
         p = pn;
         tracker.record(h.energy(&q, &p));
         if step % 5 == 0 {
-            println!("  Step {:>2} (t={:.1}): H = {:.8}", step, step as f64 * 50.0 * dt, h.energy(&q, &p));
+            println!(
+                "  Step {:>2} (t={:.1}): H = {:.8}",
+                step,
+                step as f64 * 50.0 * dt,
+                h.energy(&q, &p)
+            );
         }
     }
     println!();
@@ -227,7 +249,10 @@ fn lesson_7_momentum_conservation() {
     println!("  q = [{:.4}, {:.4}]", q[0], q[1]);
     println!("  p = [{:.4}, {:.4}]", p[0], p[1]);
     println!("  Total momentum: {:.4}", final_total_p);
-    println!("  Momentum conserved? {}", (final_total_p - initial_total_p).abs() < 0.01);
+    println!(
+        "  Momentum conserved? {}",
+        (final_total_p - initial_total_p).abs() < 0.01
+    );
     println!();
 
     // Demonstrate the ConservationLaw trait via energy.
@@ -252,11 +277,7 @@ fn lesson_8_natural_gradient() {
     println!();
 
     // Build a Fisher information matrix from gradient samples.
-    let gradients = vec![
-        vec![1.0, 0.0],
-        vec![0.0, 1.0],
-        vec![1.0, 1.0],
-    ];
+    let gradients = vec![vec![1.0, 0.0], vec![0.0, 1.0], vec![1.0, 1.0]];
     let fisher = NaturalGradient::fisher_matrix(&gradients);
     println!("Fisher matrix from 3 gradient samples:");
     for row in &fisher {

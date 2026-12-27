@@ -4,6 +4,7 @@
     clippy::type_complexity,
     dead_code
 )]
+#![forbid(unsafe_code)]
 //! # Symplectic Opt
 //!
 //! Symplectic optimization and Hamiltonian dynamics for conservation-law-aware training.
